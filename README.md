@@ -1,44 +1,72 @@
-# Projekt-3-rok-I-semestr---frontend
+# MENEL — frontend
 
-Repozytorium projektowe odpowiadające za frontend.
+MENEL to platforma do zgłaszania usterek miejskich w Legnicy. Mieszkańcy będą mogli wskazać problem na mapie i śledzić postęp naprawy, a pracownicy urzędu będą obsługiwać zgłoszenia.
 
-Zespół:
-| Imie       | Role                      |
-| ---------- | ------------------------- |
-| Paweł.D    | backend / devops          |
-| Tobiasz.J  | PM / Tester               |
-| Kacper.B   | Frontend / PM / Tester    |
-| Grzegorz.S | Backend / devops / Tester |
+## Uruchomienie lokalne
 
-Opis projektu:
+### Instalacja Repozytorium
 
-# Platforma zgłaszania i obsługi usterek infrastruktury miejskiej
+```sh
+git clone https://github.com/januszex-ai/Projekt-3-rok-I-semestr---frontend.git frontend
+cd frontend
+```
 
-**Opis aplikacji**
+### Instalacja zależności
 
-Aplikacja webowa umożliwiająca mieszkańcom zgłaszanie problemów z infrastrukturą miejską (uszkodzone latarnie, dziury w drogach, zniszczone znaki i ławki, nielegalne śmieci) oraz śledzenie postępu ich naprawy. Zgłoszenia trafiają do pracowników urzędu, którzy zarządzają ich realizacją, a cały proces jest jawny dla mieszkańców.
+```sh
+npm ci
+npm run dev
+```
 
-**Główne funkcje**
+Otwórz [http://localhost:5173](http://localhost:5173).
 
-- **Konta użytkowników:** rejestracja klasyczna (e-mail i hasło) oraz przez zewnętrznego dostawcę OAuth (np. Google).
-- **Mapa zgłoszeń:** interaktywna mapa z wszystkimi zgłoszonymi problemami, widoczna dla użytkowników.
-- **Nowe zgłoszenie:** wskazanie miejsca na mapie lub użycie geolokalizacji, wybór kategorii, opis i zdjęcia.
-- **Wykrywanie duplikatów:** przed dodaniem zgłoszenia system wyszukuje podobne zgłoszenia w pobliżu (z uwzględnieniem odległości geograficznej i kategorii). Użytkownik może wybrać „ten problem również mnie dotyczy” zamiast tworzyć duplikat.
-- **Obserwowanie zgłoszeń:** użytkownicy obserwują wybrane zgłoszenia i dostają powiadomienia o zmianie ich statusu.
-- **Obsługa przez urząd:** pracownik zmienia status (zgłoszone → przyjęte → przekazane do realizacji → w realizacji → rozwiązane / odrzucone), dodaje publiczne komentarze i zdjęcie po naprawie.
-- **Statystyki publiczne:** liczba zgłoszeń według kategorii, średni czas realizacji, liczba rozwiązanych zgłoszeń.
-- **Panel administratora:** mapa obszarów z największą liczbą zgłoszeń (heatmapa), zarządzanie użytkownikami i kategoriami, podgląd logów aplikacji.
+## Połączenie z backendem
 
-**Role w systemie**
+Uruchom [backend MENEL](https://github.com/januszex-ai/Projekt-3-rok-I-semestr---backend/tree/develop#readme) zgodnie z jego instrukcją.
+W trybie deweloperskim Vite przekazuje żądania z prefiksami `/api` i `/sanctum` do `http://localhost:8000`, zachowując ścieżkę.
+W kodzie frontendu używaj ścieżek względnych (np. `/api/v1/reports` i `/sanctum/csrf-cookie`).
 
-| Rola | Uprawnienia |
-|---|---|
-| Użytkownik | zgłaszanie, obserwowanie, potwierdzanie problemów, przeglądanie mapy i statystyk |
-| Pracownik urzędu | zmiana statusów, komentarze, zdjęcia po naprawie |
-| Administrator | wszystko powyżej oraz zarządzanie użytkownikami, kategoriami, logami i mapą koncentracji zgłoszeń |
+Aby sprawdzić połączenie, otwórz [health check przez Vite](http://localhost:5173/api/v1/health).
+Jeśli żądanie się nie powiedzie, sprawdź [ten sam adres bezpośrednio w backendzie](http://localhost:8000/api/v1/health).
+Gdy backend działa na innym porcie, zmień wartość `backend` w [vite.config.ts](./vite.config.ts) i uruchom Vite ponownie.
 
-Stack Technologiczny:
+## Kontrola kodu
 
-Figma: [LINK](https://www.figma.com/design/H7Ct2LOpkkzyVVHbZGB8GV/januszex-ai?node-id=0-1&t=859py2VBDMXvy4Ds-1)
+Przed otwarciem PR-a uruchom w katalogu frontendu trzy polecenia.
 
-Server: 
+```sh
+npm run format:check
+npm run lint
+npm run build
+```
+
+Prettier sprawdza formatowanie,
+ESLint analizuje kod i reguły hooków Reacta.
+Polecenie `npm run build` najpierw sprawdza typy, a następnie zapisuje wersję produkcyjną w `dist/`.
+
+- `npm run format` - poprawia formatowanie plików na dysku.
+- `npm run type-check` - sprawdza typy bez budowania aplikacji.
+
+## Interfejs i projekt
+
+Frontend korzysta z:
+- React
+- TypeScript
+- Vite
+- Tailwind CSS v4 + shadcn/ui z Radix i ikonami Lucide
+
+ Alias `@/` wskazuje na [src/](./src).
+
+- [Figma — MENEL Design System & UI](https://www.figma.com/design/QK5OxuDTo066kJYKTpUDSF)
+- [Tablica projektu](https://github.com/orgs/januszex-ai/projects/5)
+- [Zasady współpracy i otwierania PR-ów](https://github.com/januszex-ai/.github/blob/main/CONTRIBUTING.md)
+
+
+## Zespół
+
+| Osoba | Odpowiedzialność |
+| --- | --- |
+| Kacper B. | Product Owner, frontend i testy |
+| Paweł D. | Lider projektu (PPSI2), backend i DevOps |
+| Grzegorz S. | Backend, DevOps i testy |
+| Tobiasz J. | Project Manager i testy |
