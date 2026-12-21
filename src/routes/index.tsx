@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { CityMap } from '@/city-map'
+import { CityMap, healthOptions } from '@/city-map'
 
 const mapSearch = z.object({
   lat: z.number().min(-85.051129).max(85.051129).optional().catch(undefined),
@@ -9,5 +9,8 @@ const mapSearch = z.object({
 })
 export const Route = createFileRoute('/')({
   validateSearch: mapSearch,
+  loader: ({ context, preload }) => {
+    if (preload) return context.queryClient.prefetchQuery(healthOptions)
+  },
   component: CityMap,
 })

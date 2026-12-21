@@ -349,3 +349,6 @@
     outline-offset: 2px;
   }
 }
+.dark .maplibregl-canvas {
+  filter: invert(1) hue-rotate(180deg) brightness(1.45) saturate(0.75);
+}
