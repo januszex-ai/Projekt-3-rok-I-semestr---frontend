@@ -70,3 +70,20 @@ Frontend korzysta z:
 | Paweł D. | Lider projektu (PPSI2), backend i DevOps |
 | Grzegorz S. | Backend, DevOps i testy |
 | Tobiasz J. | Project Manager i testy |
+
+## Local verification
+
+Run `npm ci`, `npm run lint`, `npm run type-check`, `npm test` and `npm run build` on Node 24.
+Vitest uses jsdom and mocks the WebGL map and health response. For a browser check, run `npm run dev` with the API at localhost:8000. Load / at 360, 768 and 1280 px. Verify attribution, menu, theme and zoom. Stop the API, reload, restart the API and retry. The alert should disappear while the map stays mounted.
+
+The raster map uses OpenStreetMap tiles and a local MapLibre worker. The mapcn adaptation is licensed under MIT (src/components/ui/map.LICENSE). Review the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) before deployment.
+
+## F090 — routing and server state
+
+TanStack Router uses files in src/routes. The Vite plugin generates src/routeTree.gen.ts on dev startup and build. Commit the generated tree so type-check works on a clean checkout. Use typed Link targets, e.g. /reports/$id with an id parameter. The public URL stays /reports/42.
+
+Map links accept lat, lng and zoom, e.g. /?lat=51.207&lng=16.1619&zoom=15. Zod discards invalid values. The center defaults to Legnica if either coordinate is missing. Moving the map replaces the current history entry. The location button alone does not write GPS coordinates to the URL. Moving or zooming afterwards updates the shared center.
+
+The router and React Query share one QueryClient. Hovering or focusing a map link can prefetch health for five seconds. Map rendering stays independent of API availability.
+
+For local Router and Query Devtools set VITE_DEVTOOLS=true in .env.local and restart npm run dev. Production builds omit both panels.
