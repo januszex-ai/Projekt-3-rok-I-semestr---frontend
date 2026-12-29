@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { createAppRouter } from './router'
+import { AxiosError } from 'axios'
 import { api } from './lib/api'
 
 vi.mock('@/components/ui/map', () => ({ Map: () => <div>Legnica</div> }))
@@ -26,23 +27,27 @@ function mount(path = '/') {
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  document.documentElement.classList.remove('dark')
   localStorage.clear()
 })
 it('keeps the map available and clears the alert after recovery', async () => {
   const get = vi
     .spyOn(api, 'get')
-    .mockRejectedValueOnce(new Error())
+    .mockRejectedValueOnce(
+      new AxiosError('Network Error', AxiosError.ERR_NETWORK),
+    )
     .mockResolvedValueOnce({ data: { status: 'ok', database: 'ok' } })
   mount()
   expect((await screen.findByRole('alert')).textContent).toContain(
     'Brak połączenia',
   )
-  expect(screen.getByText('Legnica')).toBeTruthy()
+  const map = screen.getByText('Legnica')
   await userEvent.click(
     screen.getByRole('button', { name: 'Spróbuj ponownie' }),
   )
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  expect(screen.getByText('Legnica')).toBe(map)
   expect(get).toHaveBeenCalledWith(
     'health',
     expect.objectContaining({ signal: expect.anything() }),
@@ -66,13 +71,16 @@ it('opens navigation, changes theme and closes the menu on navigation', async ()
   await waitFor(() => expect(router.state.location.pathname).toBe('/stats'))
   expect(screen.queryByRole('dialog')).toBeNull()
 })
-it('offers a route back from an unknown URL', async () => {
-  mount('/unknown')
-  expect((await screen.findByRole('heading')).textContent).toContain('404')
-  expect(
-    screen.getByRole('link', { name: 'Wróć do mapy' }).getAttribute('href'),
-  ).toBe('/')
-})
+it.each(['/unknown', '/reports/abc', '/reports/0', '/reports/-5'])(
+  'offers a route back from %s',
+  async (path) => {
+    mount(path)
+    expect((await screen.findByRole('heading')).textContent).toContain('404')
+    expect(
+      screen.getByRole('link', { name: 'Wróć do mapy' }).getAttribute('href'),
+    ).toBe('/')
+  },
+)
 
 it.each([
   ['/reports/new', 'Zgłoś usterkę'],
@@ -117,4 +125,23 @@ it('reuses prefetched health data on map entry', async () => {
   await userEvent.click(link)
   await screen.findByText('Legnica')
   expect(get).toHaveBeenCalledTimes(1)
+})
+
+it('reports a database outage even when HTTP succeeds', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({
+    data: { status: 'ok', database: 'down' },
+  })
+  mount()
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'Serwis zgłoszeń jest chwilowo niedostępny.',
+  )
+})
+it('closes the menu with Escape and returns focus to the trigger', async () => {
+  mount('/login')
+  const button = await screen.findByRole('button', { name: 'Otwórz menu' })
+  await userEvent.click(button)
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(document.activeElement).toBe(button))
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
