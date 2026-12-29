@@ -352,3 +352,11 @@
 .dark .maplibregl-canvas {
   filter: invert(1) hue-rotate(180deg) brightness(1.45) saturate(0.75);
 }
+
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: var(--card);
+  color: var(--foreground);
+}
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
