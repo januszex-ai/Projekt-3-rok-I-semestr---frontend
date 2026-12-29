@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, Outlet } from '@tanstack/react-router'
+import { Link, Outlet, useLocation } from '@tanstack/react-router'
 import { Dialog } from 'radix-ui'
 import {
   MapPin,
   Plus,
-  UserRound,
+  Menu,
   X,
   Sun,
   Moon,
@@ -24,17 +24,19 @@ const pages = [
 ] as const
 
 function Navigation() {
-  const [dark, setDark] = useState(
-    () =>
-      (localStorage.getItem('theme') ??
-        (matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light')) === 'dark',
+  const [dark, setDark] = useState(() =>
+    document.documentElement.classList.contains('dark'),
   )
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark)
-    localStorage.setItem('theme', dark ? 'dark' : 'light')
-  }, [dark])
+  function toggleTheme() {
+    const next = !dark
+    setDark(next)
+    document.documentElement.classList.toggle('dark', next)
+    try {
+      localStorage.setItem('theme', next ? 'dark' : 'light')
+    } catch {
+      // Keep the theme active for this tab when storage is disabled.
+    }
+  }
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
@@ -43,7 +45,7 @@ function Navigation() {
           variant="secondary"
           className="size-12 bg-card shadow-panel"
         >
-          <UserRound className="size-5" />
+          <Menu className="size-5" />
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -82,7 +84,7 @@ function Navigation() {
           <Button
             variant="secondary"
             className="mt-3 h-12 w-full"
-            onClick={() => setDark(!dark)}
+            onClick={toggleTheme}
           >
             {dark ? <Sun /> : <Moon />}
             {dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'}
@@ -93,9 +95,30 @@ function Navigation() {
   )
 }
 export function Shell() {
+  const path = useLocation({ select: (l) => l.pathname })
+  useEffect(() => {
+    const label =
+      pages.find(([url]) => url === path)?.[1] ??
+      (
+        { '/admin': 'Administracja', '/staff': 'Panel urzędnika' } as Record<
+          string,
+          string
+        >
+      )[path] ??
+      (/^\/reports\/[1-9]\d*$/.test(path)
+        ? 'Szczegóły zgłoszenia'
+        : 'Nie znaleziono strony')
+    document.title = label + ' · MENEL'
+  }, [path])
   return (
     <div className="relative min-h-dvh">
-      <header className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center gap-3 tablet:inset-x-4 tablet:top-4 [&>*]:pointer-events-auto">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-card focus:p-4"
+      >
+        Przejdź do treści
+      </a>
+      <header className="relative z-20 flex items-center gap-3 p-3 tablet:p-4">
         <Link
           to="/"
           className="mr-auto flex h-12 items-center gap-2 rounded-xl bg-card px-4 font-bold tracking-tight shadow-panel"
@@ -115,6 +138,21 @@ export function Shell() {
           </svg>
           MENEL
         </Link>
+        <nav aria-label="Skróty" className="hidden desktop:flex gap-2">
+          {pages
+            .filter(([url]) => url === '/stats' || url === '/my-reports')
+            .map(([url, label, Icon]) => (
+              <Link
+                key={url}
+                to={url}
+                className="flex items-center gap-2 rounded-lg px-4 min-h-12 bg-card hover:bg-accent"
+                activeProps={{ className: 'text-primary font-semibold' }}
+              >
+                <Icon size={18} />
+                {label}
+              </Link>
+            ))}
+        </nav>
         <Button
           asChild
           className="hidden h-12 shadow-panel tablet:inline-flex desktop:px-5"
@@ -126,7 +164,7 @@ export function Shell() {
         </Button>
         <Navigation />
       </header>
-      <main>
+      <main id="main" tabIndex={-1}>
         <Outlet />
       </main>
     </div>
@@ -140,7 +178,7 @@ export function Notice({
   upcoming?: boolean
 }) {
   return (
-    <section className="mx-auto flex min-h-dvh max-w-md flex-col items-start justify-center gap-4 px-6 py-24">
+    <section className="mx-auto flex min-h-[65dvh] max-w-md flex-col items-start justify-center gap-4 px-6 py-24">
       <h1 className="text-2xl font-semibold">{title}</h1>
       {upcoming && <p>Ten widok jest w przygotowaniu.</p>}
       <Button asChild className="h-12">

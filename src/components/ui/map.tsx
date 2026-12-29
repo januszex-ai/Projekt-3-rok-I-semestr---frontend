@@ -21,10 +21,18 @@ export function useMap() {
 interface MapProps {
   children: ReactNode
   style: StyleSpecification
-  center: [number, number]
+  initialCenter: [number, number]
+  initialZoom: number
   onFailure: () => void
 }
-export function Map({ children, style, center, onFailure }: MapProps) {
+export function Map({
+  children,
+  style,
+  initialCenter,
+  initialZoom,
+  onFailure,
+}: MapProps) {
+  const initial = useRef({ center: initialCenter, zoom: initialZoom })
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapInstance | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -39,20 +47,26 @@ export function Map({ children, style, center, onFailure }: MapProps) {
         instance = new lib.Map({
           container: containerRef.current,
           style,
-          center,
-          zoom: 14,
+          ...initial.current,
           maxZoom: 19,
           renderWorldCopies: false,
           attributionControl: { compact: false },
           locale: {
             'Map.Title': 'Mapa Legnicy',
-            'Map.Description':
-              'Przesuwaj mapę strzałkami. Użyj plusa lub minusa, aby zmienić skalę.',
+            'AttributionControl.ToggleAttribution':
+              'Pokaż lub ukryj źródła mapy',
           },
         })
+        instance
+          .getCanvas()
+          .setAttribute(
+            'aria-description',
+            'Przesuwaj mapę strzałkami. Użyj plusa lub minusa, aby zmienić skalę.',
+          )
         let receivedTile = false
         instance.on('sourcedata', (event) => {
-          if (event.tile && event.sourceId === 'osm') receivedTile = true
+          if (event.sourceId === 'osm' && event.tile?.state === 'loaded')
+            receivedTile = true
         })
         instance.on('error', (event) => {
           if (!('tile' in event)) onFailure()
@@ -72,14 +86,14 @@ export function Map({ children, style, center, onFailure }: MapProps) {
       clearTimeout(timer)
       instance?.remove()
     }
-  }, [center, style, onFailure])
+  }, [style, onFailure])
   return (
     <MapContext.Provider value={map}>
       <div ref={containerRef} className="h-full w-full" />
       {!loaded && (
         <p
           role="status"
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 rounded-lg bg-card p-3 shadow-panel"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-lg bg-card p-3 shadow-panel"
         >
           Wczytywanie mapy…
         </p>

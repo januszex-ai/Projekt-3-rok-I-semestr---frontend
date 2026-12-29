@@ -36,10 +36,11 @@ const style: StyleSpecification = {
     },
   ],
 }
+class UnhealthyService extends Error {}
 async function checkHealth({ signal }: { signal: AbortSignal }) {
   const { data } = await api.get('health', { signal })
   if (data?.status !== 'ok' || data?.database !== 'ok')
-    throw new Error('Service unavailable')
+    throw new UnhealthyService()
   return true
 }
 export const healthOptions = queryOptions({
@@ -67,6 +68,8 @@ function ViewportSync() {
     ) {
       map.jumpTo({ center: target, zoom })
     }
+  }, [map, lat, lng, zoom])
+  useEffect(() => {
     function save(event: object) {
       if ('privateLocation' in event && event.privateLocation) return
       const position = map.getCenter()
@@ -84,7 +87,7 @@ function ViewportSync() {
     return () => {
       map.off('moveend', save)
     }
-  }, [map, navigate, lat, lng, zoom])
+  }, [map, navigate])
   return null
 }
 function Controls() {
@@ -128,7 +131,7 @@ function Controls() {
           <LocateFixed />
         </Button>
         <Button
-          className="hidden size-12 tablet:flex"
+          className="size-12"
           variant="ghost"
           aria-label="Przybliż"
           onClick={() => map.zoomIn()}
@@ -136,7 +139,7 @@ function Controls() {
           <Plus />
         </Button>
         <Button
-          className="hidden size-12 tablet:flex"
+          className="size-12"
           variant="ghost"
           aria-label="Oddal"
           onClick={() => map.zoomOut()}
@@ -161,13 +164,17 @@ function Controls() {
           </Button>
         )}
       </div>
+      <span role="status" className="sr-only">
+        {message}
+      </span>
       {message && (
-        <div
-          role="status"
-          className="absolute bottom-40 left-3 right-3 mx-auto max-w-sm rounded-lg bg-card p-3 text-sm shadow-panel"
-        >
+        <div className="absolute bottom-40 left-3 right-3 mx-auto max-w-sm rounded-lg bg-card p-3 text-sm shadow-panel">
           {message}
-          <Button variant="link" onClick={() => setMessage('')}>
+          <Button
+            className="min-h-12"
+            variant="link"
+            onClick={() => setMessage('')}
+          >
             Zamknij
           </Button>
         </div>
@@ -176,14 +183,17 @@ function Controls() {
   )
 }
 export function CityMap() {
+  const { lat, lng, zoom = 14 } = mapRoute.useSearch()
   const health = useQuery(healthOptions)
+  const [retrying, setRetrying] = useState(false)
   const [failed, setFailed] = useState(false)
   const fail = useCallback(() => setFailed(true), [])
   return (
     <section
       aria-label="Mapa Legnicy"
-      className="relative h-dvh overflow-hidden"
+      className="fixed inset-0 overflow-hidden"
     >
+      <h1 className="sr-only">Mapa Legnicy</h1>
       {failed ? (
         <div
           role="alert"
@@ -195,29 +205,49 @@ export function CityMap() {
           </Button>
         </div>
       ) : (
-        <Map center={center} style={style} onFailure={fail}>
+        <Map
+          initialZoom={zoom}
+          initialCenter={
+            lat !== undefined && lng !== undefined ? [lng, lat] : center
+          }
+          style={style}
+          onFailure={fail}
+        >
           <ViewportSync />
           <Controls />
         </Map>
       )}
-      {health.isPending && (
+      {health.isPending && !retrying && (
         <span className="sr-only" role="status">
           Łączenie z serwisem zgłoszeń…
         </span>
       )}
-      {health.isError && (
+      {(health.isError || retrying) && (
         <div
           role="alert"
           className="absolute top-20 left-3 flex max-w-sm flex-wrap items-center gap-2 rounded-xl bg-card p-3 text-sm shadow-panel right-3 tablet:right-auto tablet:left-4"
         >
-          <AlertCircle className="size-5 text-destructive" />
-          <span className="flex-1">{errorMessage(health.error)}</span>
+          <AlertCircle
+            aria-hidden
+            className="size-5 shrink-0 text-destructive-text"
+          />
+          <span className="flex-1">
+            {retrying
+              ? 'Sprawdzam dostępność serwisu…'
+              : health.error instanceof UnhealthyService
+                ? 'Serwis zgłoszeń jest chwilowo niedostępny.'
+                : errorMessage(health.error)}
+          </span>
           <Button
             variant="secondary"
             className="h-12"
-            onClick={() => void health.refetch()}
+            disabled={retrying || health.isFetching}
+            onClick={() => {
+              setRetrying(true)
+              void health.refetch().finally(() => setRetrying(false))
+            }}
           >
-            Spróbuj ponownie
+            {health.isFetching ? 'Łączenie…' : 'Spróbuj ponownie'}
           </Button>
         </div>
       )}
