@@ -9,10 +9,15 @@ export function mountDevtools(
 ) {
   const container = document.createElement('div')
   document.body.appendChild(container)
-  createRoot(container).render(
+  const root = createRoot(container)
+  root.render(
     <>
       <TanStackRouterDevtools router={router} position="bottom-left" />
       <ReactQueryDevtools client={client} buttonPosition="bottom-right" />
     </>,
   )
+  return () => {
+    root.unmount()
+    container.remove()
+  }
 }
