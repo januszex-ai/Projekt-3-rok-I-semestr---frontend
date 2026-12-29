@@ -1,3 +1,3 @@
 export function CityMap() {
-  return <h1 className="pt-24">Mapa Legnicy</h1>
+  return <h1 className="p-4">Mapa Legnicy</h1>
 }
