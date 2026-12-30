@@ -100,10 +100,11 @@ export function Shell() {
     const label =
       pages.find(([url]) => url === path)?.[1] ??
       (
-        { '/admin': 'Administracja', '/staff': 'Panel urzędnika' } as Record<
-          string,
-          string
-        >
+        {
+          '/komponenty': 'Komponenty',
+          '/admin': 'Administracja',
+          '/staff': 'Panel urzędnika',
+        } as Record<string, string>
       )[path] ??
       (/^\/reports\/[1-9]\d*$/.test(path)
         ? 'Szczegóły zgłoszenia'

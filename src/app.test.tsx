@@ -145,3 +145,27 @@ it('closes the menu with Escape and returns focus to the trigger', async () => {
   await waitFor(() => expect(document.activeElement).toBe(button))
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it('previews the button states and links to the map', async () => {
+  mount('/komponenty')
+  const toggle = await screen.findByRole('button', { name: 'Obserwuj' })
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  await userEvent.click(toggle)
+  expect(screen.getByRole('button', { name: 'Obserwuj', pressed: true })).toBe(
+    toggle,
+  )
+  expect(toggle.textContent?.trim()).toBe('Obserwuj')
+  await userEvent.keyboard('[Space]')
+  expect(screen.getByRole('button', { name: 'Obserwuj', pressed: false })).toBe(
+    toggle,
+  )
+  expect(toggle.textContent?.trim()).toBe('Obserwuj')
+  expect(
+    screen
+      .getByRole('button', { name: 'Niedostępny' })
+      .hasAttribute('disabled'),
+  ).toBe(true)
+  expect(
+    screen.getByRole('link', { name: 'Otwórz mapę' }).getAttribute('href'),
+  ).toBe('/')
+})

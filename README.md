@@ -71,6 +71,14 @@ Frontend korzysta z:
 | Grzegorz S. | Backend, DevOps i testy |
 | Tobiasz J. | Project Manager i testy |
 
+## Podgląd komponentów
+
+W katalogu `frontend` na Node.js 24 uruchom `npm ci`, a następnie `npm run dev`.
+Otwórz [podgląd komponentów](http://localhost:5173/komponenty).
+Przycisk „Obserwuj” przełączysz kliknięciem lub klawiszem spacji.
+Motyw zmienisz w menu. Podgląd działa bez logowania i bez zapisu w bazie.
+Odświeżenie strony resetuje stan przycisku.
+
 ## Local verification
 
 Run `npm ci`, `npm run lint`, `npm run type-check`, `npm test` and `npm run build` on Node 24.
