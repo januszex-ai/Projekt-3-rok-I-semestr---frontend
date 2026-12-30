@@ -50,26 +50,33 @@ Polecenie `npm run build` najpierw sprawdza typy, a następnie zapisuje wersję 
 ## Interfejs i projekt
 
 Frontend korzysta z:
+
 - React
 - TypeScript
 - Vite
 - Tailwind CSS v4 + shadcn/ui z Radix i ikonami Lucide
 
- Alias `@/` wskazuje na [src/](./src).
+Alias `@/` wskazuje na [src/](./src).
 
 - [Figma — MENEL Design System & UI](https://www.figma.com/design/QK5OxuDTo066kJYKTpUDSF)
 - [Tablica projektu](https://github.com/orgs/januszex-ai/projects/5)
 - [Zasady współpracy i otwierania PR-ów](https://github.com/januszex-ai/.github/blob/main/CONTRIBUTING.md)
 
-
 ## Zespół
 
-| Osoba | Odpowiedzialność |
-| --- | --- |
-| Kacper B. | Product Owner, frontend i testy |
-| Paweł D. | Lider projektu (PPSI2), backend i DevOps |
-| Grzegorz S. | Backend, DevOps i testy |
-| Tobiasz J. | Project Manager i testy |
+| Osoba       | Odpowiedzialność                         |
+| ----------- | ---------------------------------------- |
+| Kacper B.   | Product Owner, frontend i testy          |
+| Paweł D.    | Lider projektu (PPSI2), backend i DevOps |
+| Grzegorz S. | Backend, DevOps i testy                  |
+| Tobiasz J.  | Project Manager i testy                  |
+
+## Podgląd komponentów
+
+W katalogu frontend uruchom na Node.js 24 polecenia `npm ci` i `npm run dev`.
+Otwórz [podgląd komponentów](http://localhost:5173/komponenty).
+Przełącz obserwowanie i sprawdź oba motywy w menu. Przykład działa lokalnie,
+bez logowania i zapisu w bazie. Odświeżenie strony resetuje jego stan.
 
 ## Local verification
 
