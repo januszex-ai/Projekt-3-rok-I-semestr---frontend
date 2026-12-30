@@ -151,7 +151,15 @@ it('previews the button states and links to the map', async () => {
   const toggle = await screen.findByRole('button', { name: 'Obserwuj' })
   expect(toggle.getAttribute('aria-pressed')).toBe('false')
   await userEvent.click(toggle)
-  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('button', { name: 'Obserwuj', pressed: true })).toBe(
+    toggle,
+  )
+  expect(toggle.textContent?.trim()).toBe('Obserwuj')
+  await userEvent.keyboard('[Space]')
+  expect(screen.getByRole('button', { name: 'Obserwuj', pressed: false })).toBe(
+    toggle,
+  )
+  expect(toggle.textContent?.trim()).toBe('Obserwuj')
   expect(
     screen
       .getByRole('button', { name: 'Niedostępny' })

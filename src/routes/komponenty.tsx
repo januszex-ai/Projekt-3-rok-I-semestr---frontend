@@ -1,4 +1,4 @@
-﻿import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { Bell, Check, MapPin, ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -18,27 +18,26 @@ function ComponentPreview() {
           Sprawdź działanie elementów aplikacji. Motyw zmienisz w menu.
         </p>
       </div>
-      <section aria-labelledby="basic" className="space-y-3">
-        <h2 id="basic" className="text-xl font-semibold">
+      <section aria-labelledby="components-basic" className="space-y-3">
+        <h2 id="components-basic" className="text-xl font-semibold">
           Komponenty podstawowe
         </h2>
-        <div className="grid gap-5 rounded-xl border bg-card p-5 tablet:grid-cols-2 tablet:items-center">
+        <div className="grid gap-5 rounded-xl border bg-card p-5 tablet:grid-cols-[1fr_auto] tablet:items-center">
           <div className="space-y-1">
             <h3 className="font-semibold">Przycisk obserwowania</h3>
             <p className="text-sm text-muted-foreground">
-              Kliknij, aby zmienić stan. Podgląd nie zapisuje obserwacji.
+              Włącz lub wyłącz obserwowanie. Podgląd nie zapisuje obserwacji.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 tablet:justify-end">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Button
               className="min-h-12"
-              aria-label="Obserwuj"
               aria-pressed={following}
               variant={following ? 'secondary' : 'default'}
-              onClick={() => setFollowing(!following)}
+              onClick={() => setFollowing((current) => !current)}
             >
               <Icon aria-hidden />
-              {following ? 'Obserwujesz' : 'Obserwuj'}
+              Obserwuj
             </Button>
             <Button disabled variant="secondary" className="min-h-12">
               <Bell aria-hidden /> Niedostępny
@@ -46,11 +45,11 @@ function ComponentPreview() {
           </div>
         </div>
       </section>
-      <section aria-labelledby="composite" className="space-y-3">
-        <h2 id="composite" className="text-xl font-semibold">
+      <section aria-labelledby="components-composite" className="space-y-3">
+        <h2 id="components-composite" className="text-xl font-semibold">
           Komponenty złożone
         </h2>
-        <div className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-5">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-xl border bg-card p-5 tablet:grid-cols-[auto_1fr_auto]">
           <span className="grid size-12 place-items-center rounded-xl bg-accent text-primary">
             <MapPin aria-hidden />
           </span>
@@ -60,7 +59,11 @@ function ComponentPreview() {
               Karta z odnośnikiem do mapy miasta.
             </p>
           </div>
-          <Button asChild variant="outline" className="min-h-12">
+          <Button
+            asChild
+            variant="outline"
+            className="col-span-full min-h-12 border-input tablet:col-auto"
+          >
             <Link to="/">
               Otwórz mapę <ArrowRight aria-hidden />
             </Link>
