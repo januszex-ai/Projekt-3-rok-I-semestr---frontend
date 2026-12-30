@@ -169,3 +169,44 @@ it('previews the button states and links to the map', async () => {
     screen.getByRole('link', { name: 'Otwórz mapę' }).getAttribute('href'),
   ).toBe('/')
 })
+
+it('validates a sample description and clears it only after confirmation', async () => {
+  const user = userEvent.setup()
+  mount('/komponenty')
+  const description = await screen.findByLabelText('Opis usterki')
+  await user.type(description, 'Dziura')
+  expect(description.getAttribute('aria-invalid')).toBe('true')
+  await user.type(description, ' na jezdni')
+  expect(description.getAttribute('aria-invalid')).toBe('false')
+  const trigger = screen.getByRole('button', { name: 'Wyczyść opis' })
+  await user.click(trigger)
+  expect(screen.getByRole('alertdialog')).toBeTruthy()
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+  expect(screen.getByDisplayValue('Dziura na jezdni')).toBe(description)
+  await user.click(trigger)
+  await user.click(screen.getByRole('button', { name: 'Potwierdź' }))
+  expect((description as HTMLTextAreaElement).value).toBe('')
+  expect(screen.getByText('Opis wyczyszczony.')).toBeTruthy()
+})
+
+it('shows all report statuses and replaces the skeleton with a sample report', async () => {
+  mount('/komponenty')
+  const toggle = await screen.findByRole('button', {
+    name: 'Symuluj wczytywanie',
+  })
+  for (const label of [
+    'Zgłoszone',
+    'Przyjęte',
+    'Przekazane do realizacji',
+    'W realizacji',
+    'Rozwiązane',
+    'Odrzucone',
+  ]) {
+    expect(screen.getByText(label).querySelector('svg')).toBeTruthy()
+  }
+  expect(screen.getByText('Wczytywanie…')).toBeTruthy()
+  await userEvent.click(toggle)
+  expect(screen.queryByText('Wczytywanie…')).toBeNull()
+  expect(screen.getByText(/Uszkodzona latarnia/)).toBeTruthy()
+})
