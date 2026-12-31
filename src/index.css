@@ -121,7 +121,11 @@
   --card-foreground: var(--light-text);
   --popover-foreground: var(--light-text);
   --primary: var(--light-primary);
-  --primary-hover: var(--light-primary);
+  --primary-hover: color-mix(
+    in oklch,
+    var(--primary) 88%,
+    var(--foreground) 12%
+  );
   --primary-foreground: var(--light-on-primary);
   --secondary: var(--light-secondary);
   --secondary-foreground: var(--light-text);
@@ -142,7 +146,11 @@
   --card-foreground: var(--dark-text);
   --popover-foreground: var(--dark-text);
   --primary: var(--dark-primary);
-  --primary-hover: var(--dark-primary);
+  --primary-hover: color-mix(
+    in oklch,
+    var(--primary) 88%,
+    var(--foreground) 12%
+  );
   --primary-foreground: var(--dark-on-primary);
   --secondary: var(--dark-secondary);
   --secondary-foreground: var(--dark-text);
@@ -207,6 +215,7 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-input: var(--input);
+  --color-overlay: var(--neutral-950);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);

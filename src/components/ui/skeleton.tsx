@@ -1,0 +1,17 @@
+import { cn } from 'cn'
+
+function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="skeleton"
+      className={cn(
+        'motion-safe:animate-pulse rounded-md bg-input/40',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Skeleton }
