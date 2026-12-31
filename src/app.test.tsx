@@ -149,13 +149,14 @@ it('closes the menu with Escape and returns focus to the trigger', async () => {
 it('previews the button states and links to the map', async () => {
   mount('/komponenty')
   const toggle = await screen.findByRole('button', { name: 'Obserwuj' })
-  expect(toggle.getAttribute('aria-pressed')).toBe('false')
-  await userEvent.click(toggle)
+  const user = userEvent.setup()
+  await user.click(toggle)
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByRole('button', { name: 'Obserwuj', pressed: true })).toBe(
     toggle,
   )
   expect(toggle.textContent?.trim()).toBe('Obserwuj')
-  await userEvent.keyboard('[Space]')
+  await user.keyboard('[Space]')
   expect(screen.getByRole('button', { name: 'Obserwuj', pressed: false })).toBe(
     toggle,
   )
@@ -174,6 +175,14 @@ it('validates a sample description and clears it only after confirmation', async
   const user = userEvent.setup()
   mount('/komponenty')
   const description = await screen.findByLabelText('Opis usterki')
+  expect(
+    screen
+      .getByRole('button', { name: 'Wyczyść opis' })
+      .hasAttribute('disabled'),
+  ).toBe(true)
+  await user.type(description, '          ')
+  expect(description.getAttribute('aria-invalid')).toBe('true')
+  await user.clear(description)
   await user.type(description, 'Dziura')
   expect(description.getAttribute('aria-invalid')).toBe('true')
   await user.type(description, ' na jezdni')
@@ -185,15 +194,21 @@ it('validates a sample description and clears it only after confirmation', async
   await waitFor(() => expect(document.activeElement).toBe(trigger))
   expect(screen.getByDisplayValue('Dziura na jezdni')).toBe(description)
   await user.click(trigger)
+  await user.click(screen.getByRole('button', { name: 'Anuluj' }))
+  expect(screen.getByDisplayValue('Dziura na jezdni')).toBe(description)
+  await user.click(trigger)
   await user.click(screen.getByRole('button', { name: 'Potwierdź' }))
   expect((description as HTMLTextAreaElement).value).toBe('')
   expect(screen.getByText('Opis wyczyszczony.')).toBeTruthy()
+  await waitFor(() => expect(document.activeElement).toBe(description))
+  await user.type(description, 'A')
+  expect(screen.queryByText('Opis wyczyszczony.')).toBeNull()
 })
 
 it('shows all report statuses and replaces the skeleton with a sample report', async () => {
   mount('/komponenty')
   const toggle = await screen.findByRole('button', {
-    name: 'Symuluj wczytywanie',
+    name: 'Tryb wczytywania',
   })
   for (const label of [
     'Zgłoszone',
@@ -206,7 +221,26 @@ it('shows all report statuses and replaces the skeleton with a sample report', a
     expect(screen.getByText(label).querySelector('svg')).toBeTruthy()
   }
   expect(screen.getByText('Wczytywanie…')).toBeTruthy()
-  await userEvent.click(toggle)
+  const user = userEvent.setup()
+  await user.click(toggle)
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
   expect(screen.queryByText('Wczytywanie…')).toBeNull()
   expect(screen.getByText(/Uszkodzona latarnia/)).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Pokaż pustą listę' }))
+  expect(screen.getByText('Brak zgłoszeń.')).toBeTruthy()
+})
+
+it('clears field errors when the sample values are corrected', async () => {
+  const user = userEvent.setup()
+  mount('/komponenty')
+  const number = await screen.findByLabelText('Numer zgłoszenia')
+  await user.clear(number)
+  await user.type(number, '42')
+  expect(number.hasAttribute('aria-describedby')).toBe(false)
+  expect(number.getAttribute('aria-invalid')).toBe('false')
+  const category = screen.getByLabelText('Brak kategorii')
+  await user.selectOptions(category, 'Oświetlenie uliczne')
+  expect(category.hasAttribute('aria-describedby')).toBe(false)
+  expect(category.getAttribute('aria-invalid')).toBe('false')
+  expect(screen.getByLabelText('Miasto').hasAttribute('disabled')).toBe(true)
 })

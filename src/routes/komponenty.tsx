@@ -1,17 +1,22 @@
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { NativeSelect as Select } from '@/components/ui/native-select'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   AlertDialog,
-  Card,
-  Input,
-  Select,
-  Skeleton,
-  StatusBadge,
-  Textarea,
-  statuses,
-  type Status,
-} from '@/ui'
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogCancel,
+  AlertDialogAction,
+  AlertDialogFooter,
+} from '@/components/ui/alert-dialog'
+import { StatusBadge, statuses, type Status } from '@/ui'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Bell, Check, MapPin, ArrowRight } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 
 export const Route = createFileRoute('/komponenty')({
@@ -23,6 +28,11 @@ function ComponentPreview() {
   const [description, setDescription] = useState('')
   const [cleared, setCleared] = useState(false)
   const [loading, setLoading] = useState(true)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const [empty, setEmpty] = useState(false)
+  const [number, setNumber] = useState('ABC')
+  const [category, setCategory] = useState('')
+  const numberError = !/^[0-9]+$/.test(number)
   const invalid = description.length > 0 && description.trim().length < 10
   const Icon = following ? Check : Bell
   return (
@@ -61,7 +71,7 @@ function ComponentPreview() {
         </div>
 
         <div className="grid gap-4 tablet:grid-cols-2">
-          <Card>
+          <Card className="px-4">
             <h3 className="font-semibold">Pole tekstowe</h3>
             <label className="grid gap-2 text-sm">
               Szukaj na mapie
@@ -72,11 +82,12 @@ function ComponentPreview() {
               <Input disabled defaultValue="Legnica" />
             </label>
           </Card>
-          <Card>
+          <Card className="px-4">
             <h3 className="font-semibold">Pole wielowierszowe</h3>
             <label className="grid gap-2 text-sm">
               Opis usterki
               <Textarea
+                ref={field}
                 value={description}
                 maxLength={1000}
                 aria-invalid={invalid}
@@ -104,7 +115,7 @@ function ComponentPreview() {
                   : 'Od 10 do 1000 znaków.'}
             </p>
           </Card>
-          <Card>
+          <Card className="px-4">
             <h3 className="font-semibold">Lista wyboru</h3>
             <label className="grid gap-2 text-sm">
               Kategoria
@@ -118,7 +129,7 @@ function ComponentPreview() {
               </Select>
             </label>
           </Card>
-          <Card>
+          <Card className="px-4">
             <h3 className="font-semibold">Status zgłoszenia</h3>
             <div className="flex flex-wrap gap-2">
               {(Object.keys(statuses) as Status[]).map((status) => (
@@ -126,42 +137,137 @@ function ComponentPreview() {
               ))}
             </div>
           </Card>
-          <Card>
+          <Card className="px-4">
             <h3 className="font-semibold">Okno potwierdzenia</h3>
             <p className="text-sm text-muted-foreground">
               Sprawdź, jak działa usuwanie treści z pola „Opis usterki”.
             </p>
-            <AlertDialog
-              label="Wyczyść opis"
-              description="Treść przykładowego opisu zostanie usunięta. Tej czynności nie można cofnąć."
-              confirm={() => {
-                setDescription('')
-                setCleared(true)
-              }}
-            />
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  disabled={!description}
+                  className="min-h-12"
+                  variant="secondary"
+                >
+                  Wyczyść opis
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent
+                onCloseAutoFocus={(event) => {
+                  if (!field.current?.value) {
+                    event.preventDefault()
+                    field.current?.focus()
+                  }
+                }}
+              >
+                <AlertDialogTitle>Wyczyścić opis?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Usuniętej treści nie będzie można przywrócić.
+                </AlertDialogDescription>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="min-h-12">
+                    Anuluj
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    className="min-h-12"
+                    onClick={() => {
+                      setDescription('')
+                      setCleared(true)
+                    }}
+                  >
+                    Potwierdź
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             {cleared && (
               <p role="status" className="text-sm">
                 Opis wyczyszczony.
               </p>
             )}
           </Card>
-          <Card>
+          <Card className="px-4">
             <h3 className="font-semibold">Karta zgłoszenia</h3>
-            {loading ? (
-              <Skeleton />
-            ) : (
-              <div className="space-y-2">
-                <StatusBadge status="accepted" />
-                <p>Uszkodzona latarnia przy przejściu dla pieszych</p>
-              </div>
-            )}
+            <div role="status">
+              {loading ? (
+                <>
+                  <span className="sr-only">Wczytywanie…</span>
+                  <Skeleton className="h-16" />
+                </>
+              ) : empty ? (
+                <p>Brak zgłoszeń.</p>
+              ) : (
+                <div className="space-y-2">
+                  <StatusBadge status="accepted" />
+                  <p>Uszkodzona latarnia przy przejściu dla pieszych</p>
+                </div>
+              )}{' '}
+            </div>
             <Button
               variant="outline"
+              className="min-h-12"
+              disabled={loading}
+              aria-pressed={empty}
+              onClick={() => setEmpty(!empty)}
+            >
+              {empty && <Check aria-hidden />}Pokaż pustą listę
+            </Button>
+            <Button
+              variant="outline"
+              className="min-h-12"
               aria-pressed={loading}
               onClick={() => setLoading((value) => !value)}
             >
-              Symuluj wczytywanie
+              {loading && <Check aria-hidden />}Tryb wczytywania
             </Button>
+          </Card>
+          <Card className="px-4">
+            <h3 className="font-semibold">Przykłady błędów</h3>
+            <label>
+              Numer zgłoszenia
+              <Input
+                value={number}
+                onChange={(e) => setNumber(e.target.value)}
+                aria-invalid={numberError}
+                aria-describedby={numberError ? 'number-error' : undefined}
+              />
+            </label>
+            <p
+              hidden={!numberError}
+              id="number-error"
+              className="text-destructive-text"
+            >
+              Wpisz wyłącznie cyfry.
+            </p>
+            <label htmlFor="missing-category">Brak kategorii</label>
+            <Select
+              id="missing-category"
+              aria-invalid={!category}
+              aria-describedby={category ? undefined : 'category-error'}
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="">Wybierz kategorię</option>
+              <option>Oświetlenie uliczne</option>
+            </Select>
+            <p
+              hidden={!!category}
+              id="category-error"
+              className="text-destructive-text"
+            >
+              Wybierz kategorię zgłoszenia.
+            </p>
+          </Card>
+          <Card className="px-4">
+            <h3 className="font-semibold">Pola nieaktywne</h3>
+            <label>
+              Opis archiwalny
+              <Textarea disabled defaultValue="Naprawiono latarnię." />
+            </label>
+            <label htmlFor="archive">Kategoria archiwalna</label>
+            <Select id="archive" disabled>
+              <option>Oświetlenie uliczne</option>
+            </Select>
           </Card>
         </div>
       </section>
