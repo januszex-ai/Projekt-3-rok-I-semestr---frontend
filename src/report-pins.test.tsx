@@ -6,6 +6,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from './lib/api'
 import { ReportPins } from './report-pins'
 import type { ReactNode } from 'react'
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-router', () => ({
+  useLocation: () => undefined,
+  useNavigate: () => navigate,
+}))
 let west = 16
 let move: () => void
 const map = {
@@ -63,8 +68,19 @@ it('omits default statuses, opens details and includes all active statuses with 
   await user.click(
     await screen.findByRole('button', { name: /Znaki drogowe · Zgłoszone/ }),
   )
-  expect(await screen.findByText('Przekrzywiony znak')).toBeTruthy()
-  await user.keyboard('{Escape}')
+  expect(navigate).toHaveBeenNthCalledWith(
+    1,
+    expect.objectContaining({
+      replace: true,
+      search: true,
+      state: { reportReturn: { id: 1, resolved: false } },
+    }),
+  )
+  expect(navigate).toHaveBeenCalledWith({
+    to: '/reports/$id',
+    params: { id: '1' },
+    state: { fromReportMap: true },
+  })
   expect(get.mock.calls.find((c) => c[0] === 'reports')?.[1]?.params).toEqual({
     bbox: '16,51,17,52',
   })

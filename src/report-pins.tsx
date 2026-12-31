@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import {
   Armchair,
@@ -7,13 +7,18 @@ import {
   Signpost,
   Trash2,
   CircleHelp,
-  X,
 } from 'lucide-react'
-import { Dialog } from 'radix-ui'
+import { useNavigate, useLocation } from '@tanstack/react-router'
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    fromReportMap?: boolean
+    reportReturn?: { id: number; resolved: boolean }
+  }
+}
 import { MapMarker, useMap } from '@/components/ui/map'
 import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
-import { statuses, StatusBadge, type Status } from '@/ui'
+import { statuses, type Status } from '@/ui'
 
 type Pin = {
   id: number
@@ -45,69 +50,12 @@ export function pinParams(bbox: string, resolved: boolean) {
     : { bbox }
 }
 
-function Details({ pin, category }: { pin: Pin; category: string }) {
-  const detail = useQuery({
-    queryKey: ['report', pin.id],
-    queryFn: async ({ signal }) =>
-      (
-        await api.get<{
-          data: {
-            description: string
-            status: Status
-            category: { name: string }
-          }
-        }>('reports/' + pin.id, { signal })
-      ).data.data,
-    retry: false,
-  })
-  return (
-    <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-30 bg-overlay/40" />
-      <Dialog.Content
-        className="fixed inset-x-3 bottom-4 z-40 max-h-[80dvh] space-y-3 overflow-auto rounded-xl border border-input bg-card p-4 shadow-panel tablet:inset-auto tablet:left-4 tablet:top-20 tablet:w-96"
-        aria-describedby={undefined}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <Dialog.Title className="font-semibold wrap-anywhere">
-            #{pin.id} · {detail.data?.category.name ?? category}
-          </Dialog.Title>
-          <Dialog.Close asChild>
-            <Button
-              variant="outline"
-              aria-label="Zamknij szczegóły"
-              className="size-12"
-            >
-              <X />
-            </Button>
-          </Dialog.Close>
-        </div>
-        <StatusBadge status={detail.data?.status ?? pin.status} />
-        {detail.isPending ? (
-          <p role="status">Wczytywanie szczegółów…</p>
-        ) : detail.isError ? (
-          <div role="alert">
-            Nie udało się pobrać szczegółów.{' '}
-            <Button
-              className="min-h-12"
-              variant="outline"
-              onClick={() => void detail.refetch()}
-            >
-              Ponów
-            </Button>
-          </div>
-        ) : (
-          <p className="whitespace-pre-wrap wrap-anywhere">
-            {detail.data.description}
-          </p>
-        )}
-      </Dialog.Content>
-    </Dialog.Portal>
-  )
-}
 export function ReportPins() {
   const map = useMap()
-  const [resolved, setResolved] = useState(false)
-  const [selected, setSelected] = useState<Pin | null>(null)
+  const previous = useLocation({ select: (l) => l.state.reportReturn })
+  const focusId = useRef(previous?.id)
+  const [resolved, setResolved] = useState(previous?.resolved ?? false)
+  const navigate = useNavigate()
   const bounds = useCallback(() => {
     const b = map.getBounds()
     return [
@@ -148,16 +96,47 @@ export function ReportPins() {
     placeholderData: keepPreviousData,
     retry: false,
   })
+  useEffect(() => {
+    if (!focusId.current || pins.isPending) return
+    const frame = requestAnimationFrame(() => {
+      const trigger = map
+        .getContainer()
+        .querySelector<HTMLButtonElement>(
+          '[data-report-id="' + focusId.current + '"]',
+        )
+      ;(trigger ?? map.getCanvas()).focus({ preventScroll: true })
+      focusId.current = undefined
+      void navigate({
+        to: '/',
+        replace: true,
+        resetScroll: false,
+        search: true,
+        state: (prev) => ({ ...prev, reportReturn: undefined }),
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [map, pins.isPending, navigate])
+  async function openReport(id: number) {
+    await navigate({
+      to: '/',
+      replace: true,
+      resetScroll: false,
+      search: true,
+      state: { reportReturn: { id, resolved } },
+    })
+    await navigate({
+      to: '/reports/$id',
+      params: { id: String(id) },
+      state: { fromReportMap: true },
+    })
+  }
   function label(pin: Pin) {
     return (
       categories.data?.find((c) => c.id === pin.category.id)?.name ??
       'Kategoria ' + pin.category.id
     )
   }
-  const visible = pins.data ?? []
-  // Keep the active trigger mounted if a refresh drops the selected report.
-  const detached = selected && !visible.some((pin) => pin.id === selected.id)
-  const markers = detached ? [...visible, selected] : visible
+  const markers = pins.data ?? []
   return (
     <>
       {markers.map((pin) => {
@@ -166,35 +145,24 @@ export function ReportPins() {
         const name = '#' + pin.id + ' · ' + label(pin) + ' · ' + status
         return (
           <MapMarker key={pin.id} longitude={pin.lng} latitude={pin.lat}>
-            <Dialog.Root
-              open={selected?.id === pin.id}
-              onOpenChange={(open) => {
-                setSelected(open ? pin : null)
-                if (!open && detached) map.getCanvas().focus()
-              }}
+            <button
+              data-report-id={pin.id}
+              onClick={() => void openReport(pin.id)}
+              type="button"
+              aria-label={name}
+              title={name}
+              className="relative grid size-11 cursor-pointer place-items-center rounded-full border-2 border-primary bg-card text-foreground shadow-panel focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:ring-4 focus-visible:ring-ring"
             >
-              <Dialog.Trigger asChild>
-                <button
-                  type="button"
-                  aria-label={name}
-                  title={name}
-                  className="relative grid size-11 cursor-pointer place-items-center rounded-full border-2 border-primary bg-card text-foreground shadow-panel focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:ring-4 focus-visible:ring-ring"
-                >
-                  <CategoryIcon aria-hidden className="size-5" />
-                  <span
-                    className={
-                      'absolute -bottom-1 -right-1 rounded-full border border-current p-1 ' +
-                      color
-                    }
-                  >
-                    <Icon aria-hidden className="size-3" />
-                  </span>
-                </button>
-              </Dialog.Trigger>
-              {selected?.id === pin.id && (
-                <Details pin={pin} category={label(pin)} />
-              )}
-            </Dialog.Root>
+              <CategoryIcon aria-hidden className="size-5" />
+              <span
+                className={
+                  'absolute -bottom-1 -right-1 rounded-full border border-current p-1 ' +
+                  color
+                }
+              >
+                <Icon aria-hidden className="size-3" />
+              </span>
+            </button>
           </MapMarker>
         )
       })}
