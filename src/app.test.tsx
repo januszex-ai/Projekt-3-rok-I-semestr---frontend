@@ -218,7 +218,7 @@ it('shows all report statuses and replaces the skeleton with a sample report', a
     'Rozwiązane',
     'Odrzucone',
   ]) {
-    expect(screen.getByText(label).querySelector('svg')).toBeTruthy()
+    expect(screen.getAllByText(label)[0].querySelector('svg')).toBeTruthy()
   }
   expect(screen.getByText('Wczytywanie…')).toBeTruthy()
   const user = userEvent.setup()

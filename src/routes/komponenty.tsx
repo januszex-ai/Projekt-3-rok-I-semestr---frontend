@@ -1,3 +1,4 @@
+import { ReportPreview } from '@/components/report-preview'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect as Select } from '@/components/ui/native-select'
@@ -275,6 +276,7 @@ function ComponentPreview() {
         <h2 id="components-composite" className="text-xl font-semibold">
           Komponenty złożone
         </h2>
+        <ReportPreview />
         <div className="grid grid-cols-[auto_1fr] items-center gap-4 rounded-xl border bg-card p-5 tablet:grid-cols-[auto_1fr_auto]">
           <span className="grid size-12 place-items-center rounded-xl bg-accent text-primary">
             <MapPin aria-hidden />
