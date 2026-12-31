@@ -1,4 +1,5 @@
-// Adapted from mapcn's Map and useMap (https://www.mapcn.dev/r/map.json).
+import { createPortal } from 'react-dom'
+// Adapted from mapcn's Map, MapMarker and useMap (https://www.mapcn.dev/r/map.json).
 // MIT license in map.LICENSE. Keep only the raster map lifecycle and bundle the worker locally.
 import {
   createContext,
@@ -12,6 +13,9 @@ import type { Map as MapInstance, StyleSpecification } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
+const MarkerContext = createContext<typeof import('maplibre-gl').Marker | null>(
+  null,
+)
 const MapContext = createContext<MapInstance | null>(null)
 export function useMap() {
   const map = useContext(MapContext)
@@ -35,6 +39,9 @@ export function Map({
   const initial = useRef({ center: initialCenter, zoom: initialZoom })
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapInstance | null>(null)
+  const [Marker, setMarker] = useState<
+    typeof import('maplibre-gl').Marker | null
+  >(null)
   const [loaded, setLoaded] = useState(false)
   useEffect(() => {
     let cancelled = false
@@ -76,6 +83,7 @@ export function Map({
           if (receivedTile) setLoaded(true)
           else onFailure()
         })
+        setMarker(() => lib.Marker)
         setMap(instance)
       })
       .catch(() => {
@@ -98,7 +106,42 @@ export function Map({
           Wczytywanie mapy…
         </p>
       )}
-      {map && children}
+      <MarkerContext.Provider value={Marker}>
+        {map && children}
+      </MarkerContext.Provider>
     </MapContext.Provider>
   )
+}
+
+export function MapMarker({
+  longitude,
+  latitude,
+  children,
+}: {
+  longitude: number
+  latitude: number
+  children: ReactNode
+}) {
+  const map = useMap()
+  const [element] = useState(() => document.createElement('div'))
+  const Marker = useContext(MarkerContext)
+  const marker = useRef<import('maplibre-gl').Marker | null>(null)
+  useEffect(() => {
+    if (!Marker) return
+    const instance = new Marker({ element })
+    marker.current = instance
+    return () => {
+      instance.remove()
+      marker.current = null
+    }
+  }, [Marker, element, map])
+  useEffect(() => {
+    const instance = marker.current
+    if (!instance) return
+    instance.setLngLat([longitude, latitude])
+    if (!element.isConnected) instance.addTo(map)
+    element.removeAttribute('tabindex')
+    element.setAttribute('role', 'presentation')
+  }, [Marker, map, element, longitude, latitude])
+  return createPortal(children, element)
 }
