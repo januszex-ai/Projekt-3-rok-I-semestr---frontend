@@ -1,3 +1,4 @@
+import { ReportPins } from './report-pins'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, getRouteApi } from '@tanstack/react-router'
 import { queryOptions, useQuery } from '@tanstack/react-query'
@@ -214,6 +215,7 @@ export function CityMap() {
           onFailure={fail}
         >
           <ViewportSync />
+          {!health.isError && <ReportPins />}
           <Controls />
         </Map>
       )}
