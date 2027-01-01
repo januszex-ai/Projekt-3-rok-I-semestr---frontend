@@ -12,7 +12,7 @@ import { useNavigate, useLocation } from '@tanstack/react-router'
 declare module '@tanstack/react-router' {
   interface HistoryState {
     fromReportMap?: boolean
-    reportReturn?: { id: number; resolved: boolean }
+    reportReturn?: { id: number }
   }
 }
 import { MapMarker, useMap } from '@/components/ui/map'
@@ -35,26 +35,10 @@ const icons: Record<string, typeof Lightbulb> = {
   armchair: Armchair,
   'trash-2': Trash2,
 }
-export function pinParams(bbox: string, resolved: boolean) {
-  return resolved
-    ? {
-        bbox,
-        status: [
-          'submitted',
-          'accepted',
-          'assigned',
-          'in_progress',
-          'resolved',
-        ],
-      }
-    : { bbox }
-}
-
 export function ReportPins() {
   const map = useMap()
   const previous = useLocation({ select: (l) => l.state.reportReturn })
   const focusId = useRef(previous?.id)
-  const [resolved, setResolved] = useState(previous?.resolved ?? false)
   const navigate = useNavigate()
   const bounds = useCallback(() => {
     const b = map.getBounds()
@@ -85,11 +69,11 @@ export function ReportPins() {
     staleTime: 300000,
   })
   const pins = useQuery({
-    queryKey: ['pins', bbox, resolved],
+    queryKey: ['pins', bbox],
     queryFn: async ({ signal }) =>
       (
         await api.get<{ data: Pin[] }>('reports', {
-          params: pinParams(bbox, resolved),
+          params: { bbox },
           signal,
         })
       ).data.data,
@@ -122,7 +106,7 @@ export function ReportPins() {
       replace: true,
       resetScroll: false,
       search: true,
-      state: { reportReturn: { id, resolved } },
+      state: { reportReturn: { id } },
     })
     await navigate({
       to: '/reports/$id',
@@ -167,18 +151,9 @@ export function ReportPins() {
         )
       })}
       <div className="absolute left-3 top-20 max-w-[calc(100%-5rem)] rounded-xl bg-card px-3 text-sm shadow-panel tablet:left-4">
-        <label className="flex min-h-12 cursor-pointer items-center gap-2">
-          <input
-            className="size-5 accent-primary"
-            type="checkbox"
-            checked={resolved}
-            onChange={(e) => setResolved(e.target.checked)}
-          />
-          Pokaż rozwiązane
-        </label>
         <div
           role={pins.isError ? 'alert' : 'status'}
-          className="empty:hidden pb-2"
+          className="empty:hidden py-2"
         >
           {pins.isFetching ? (
             pins.isPlaceholderData ? (
