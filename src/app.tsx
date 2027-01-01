@@ -4,7 +4,7 @@ import { Dialog } from 'radix-ui'
 import {
   MapPin,
   Plus,
-  Menu,
+  UserRound,
   X,
   Sun,
   Moon,
@@ -45,7 +45,7 @@ function Navigation() {
           variant="secondary"
           className="size-12 bg-card shadow-panel"
         >
-          <Menu className="size-5" />
+          <UserRound className="size-5" />
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -139,21 +139,6 @@ export function Shell() {
           </svg>
           MENEL
         </Link>
-        <nav aria-label="Skróty" className="hidden desktop:flex gap-2">
-          {pages
-            .filter(([url]) => url === '/stats' || url === '/my-reports')
-            .map(([url, label, Icon]) => (
-              <Link
-                key={url}
-                to={url}
-                className="flex items-center gap-2 rounded-lg px-4 min-h-12 bg-card hover:bg-accent"
-                activeProps={{ className: 'text-primary font-semibold' }}
-              >
-                <Icon size={18} />
-                {label}
-              </Link>
-            ))}
-        </nav>
         <Button
           asChild
           className="hidden h-12 shadow-panel tablet:inline-flex desktop:px-5"

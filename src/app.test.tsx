@@ -8,7 +8,10 @@ import { createAppRouter } from './router'
 import { AxiosError } from 'axios'
 import { api } from './lib/api'
 
-vi.mock('@/components/ui/map', () => ({ Map: () => <div>Legnica</div> }))
+vi.mock('@/components/ui/map', () => ({
+  Map: () => <div>Legnica</div>,
+  MapMarker: () => null,
+}))
 function mount(path = '/') {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   localStorage.setItem('theme', 'light')
@@ -84,7 +87,7 @@ it.each(['/unknown', '/reports/abc', '/reports/0', '/reports/-5'])(
 
 it.each([
   ['/reports/new', 'Zgłoś usterkę'],
-  ['/reports/42', 'Szczegóły zgłoszenia'],
+
   ['/my-reports', 'Moje zgłoszenia'],
   ['/staff', 'Panel urzędnika'],
   ['/admin', 'Administracja'],
@@ -243,4 +246,60 @@ it('clears field errors when the sample values are corrected', async () => {
   expect(category.hasAttribute('aria-describedby')).toBe(false)
   expect(category.getAttribute('aria-invalid')).toBe('false')
   expect(screen.getByLabelText('Miasto').hasAttribute('disabled')).toBe(true)
+})
+
+it('opens a shared report and returns to its coordinates', async () => {
+  vi.spyOn(api, 'get')
+    .mockResolvedValueOnce({
+      data: {
+        data: {
+          id: 42,
+          status: 'submitted',
+          description: 'Dziura na jezdni',
+          category: { name: 'Drogi' },
+          lat: 51.2,
+          lng: 16.1,
+          created_at: '2026-01-01T22:00:00Z',
+        },
+      },
+    })
+    .mockResolvedValue({ data: { status: 'ok', database: 'ok' } })
+  const router = mount('/reports/42')
+  expect(await screen.findByText('Dziura na jezdni')).toBeTruthy()
+  expect(screen.getByText(/1 stycznia 2026/)).toBeTruthy()
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  expect(router.state.location.search).toMatchObject({
+    lat: 51.2,
+    lng: 16.1,
+    zoom: 16,
+  })
+})
+it.each(['404', 'rejected', 'empty'])(
+  'hides unavailable details for %s',
+  async (kind) => {
+    const get = vi.spyOn(api, 'get')
+    if (kind === '404')
+      get.mockRejectedValue({ isAxiosError: true, response: { status: 404 } })
+    else
+      get.mockResolvedValue({
+        data: {
+          data:
+            kind === 'empty'
+              ? null
+              : { status: 'rejected', description: 'Ukryte' },
+        },
+      })
+    mount('/reports/42')
+    expect(await screen.findByText('Nie znaleziono zgłoszenia.')).toBeTruthy()
+    expect(screen.queryByText('Ukryte')).toBeNull()
+  },
+)
+it('retries a failed request from the panel', async () => {
+  vi.spyOn(api, 'get')
+    .mockRejectedValueOnce(Error())
+    .mockResolvedValueOnce({ data: { data: null } })
+  mount('/reports/42')
+  await userEvent.click(await screen.findByText('Spróbuj ponownie'))
+  expect(await screen.findByText('Nie znaleziono zgłoszenia.')).toBeTruthy()
 })

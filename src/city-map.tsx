@@ -16,7 +16,7 @@ import { Map, useMap } from '@/components/ui/map'
 import { api, errorMessage } from '@/lib/api'
 
 const center: [number, number] = [16.1619, 51.207]
-const style: StyleSpecification = {
+export const cityStyle: StyleSpecification = {
   version: 8,
   sources: {
     osm: {
@@ -211,7 +211,7 @@ export function CityMap() {
           initialCenter={
             lat !== undefined && lng !== undefined ? [lng, lat] : center
           }
-          style={style}
+          style={cityStyle}
           onFailure={fail}
         >
           <ViewportSync />
