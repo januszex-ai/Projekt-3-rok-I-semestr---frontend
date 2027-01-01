@@ -1,5 +1,8 @@
+import { FilterBar } from './filter-bar'
+import { normalizeFilters } from './map-filters'
+import { EmptyState } from '@/components/reports'
 import { useCallback, useEffect, useState, useRef } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery, hashKey } from '@tanstack/react-query'
 import {
   Armchair,
   Construction,
@@ -8,11 +11,11 @@ import {
   Trash2,
   CircleHelp,
 } from 'lucide-react'
-import { useNavigate, useLocation } from '@tanstack/react-router'
+import { useNavigate, useLocation, useSearch } from '@tanstack/react-router'
 declare module '@tanstack/react-router' {
   interface HistoryState {
     fromReportMap?: boolean
-    reportReturn?: { id: number; resolved: boolean }
+    reportReturn?: { id: number }
   }
 }
 import { MapMarker, useMap } from '@/components/ui/map'
@@ -35,26 +38,11 @@ const icons: Record<string, typeof Lightbulb> = {
   armchair: Armchair,
   'trash-2': Trash2,
 }
-export function pinParams(bbox: string, resolved: boolean) {
-  return resolved
-    ? {
-        bbox,
-        status: [
-          'submitted',
-          'accepted',
-          'assigned',
-          'in_progress',
-          'resolved',
-        ],
-      }
-    : { bbox }
-}
-
 export function ReportPins() {
   const map = useMap()
   const previous = useLocation({ select: (l) => l.state.reportReturn })
   const focusId = useRef(previous?.id)
-  const [resolved, setResolved] = useState(previous?.resolved ?? false)
+  const filters = normalizeFilters(useSearch({ from: '/' }))
   const navigate = useNavigate()
   const bounds = useCallback(() => {
     const b = map.getBounds()
@@ -84,16 +72,26 @@ export function ReportPins() {
       (await api.get<{ data: Category[] }>('categories', { signal })).data.data,
     staleTime: 300000,
   })
+  const invalidRange = !!(
+    filters.from &&
+    filters.to &&
+    filters.from > filters.to
+  )
+  const filtered = Object.values(filters).some(Boolean)
   const pins = useQuery({
-    queryKey: ['pins', bbox, resolved],
+    enabled: !invalidRange,
+    queryKey: ['pins', bbox, filters],
     queryFn: async ({ signal }) =>
       (
         await api.get<{ data: Pin[] }>('reports', {
-          params: pinParams(bbox, resolved),
+          params: { bbox, ...filters },
           signal,
         })
       ).data.data,
-    placeholderData: keepPreviousData,
+    placeholderData: (data, previous) =>
+      hashKey([previous?.queryKey[2]]) === hashKey([filters])
+        ? data
+        : undefined,
     retry: false,
   })
   useEffect(() => {
@@ -122,7 +120,7 @@ export function ReportPins() {
       replace: true,
       resetScroll: false,
       search: true,
-      state: { reportReturn: { id, resolved } },
+      state: { reportReturn: { id } },
     })
     await navigate({
       to: '/reports/$id',
@@ -166,21 +164,25 @@ export function ReportPins() {
           </MapMarker>
         )
       })}
-      <div className="absolute left-3 top-20 max-w-[calc(100%-5rem)] rounded-xl bg-card px-3 text-sm shadow-panel tablet:left-4">
-        <label className="flex min-h-12 cursor-pointer items-center gap-2">
-          <input
-            className="size-5 accent-primary"
-            type="checkbox"
-            checked={resolved}
-            onChange={(e) => setResolved(e.target.checked)}
-          />
-          Pokaż rozwiązane
-        </label>
+      <div className="absolute z-10 left-3 top-20 max-w-[calc(100%-5rem)] rounded-xl bg-card px-3 text-sm shadow-panel tablet:left-4">
+        <FilterBar
+          filters={filters}
+          categories={categories}
+          apply={(value) =>
+            void navigate({
+              to: '/',
+              search: (prev) => ({ ...prev, ...value }),
+              resetScroll: false,
+            })
+          }
+        />
         <div
-          role={pins.isError ? 'alert' : 'status'}
+          role={pins.isError ? 'alert' : pins.isFetching ? 'status' : undefined}
           className="empty:hidden pb-2"
         >
-          {pins.isFetching ? (
+          {invalidRange ? (
+            <p role="alert">Popraw zakres dat w filtrach.</p>
+          ) : pins.isFetching ? (
             pins.isPlaceholderData ? (
               'Aktualizowanie zgłoszeń…'
             ) : (
@@ -198,9 +200,32 @@ export function ReportPins() {
               </Button>
             </>
           ) : !pins.data?.length ? (
-            'Brak zgłoszeń w tym obszarze.'
+            <EmptyState
+              message={
+                filtered
+                  ? 'Brak zgłoszeń pasujących do filtrów.'
+                  : 'Brak zgłoszeń w tym obszarze.'
+              }
+            />
           ) : null}
         </div>
+        {filtered &&
+          !pins.isFetching &&
+          (invalidRange || pins.isError || !pins.data?.length) && (
+            <Button
+              variant="outline"
+              className="mb-2 min-h-12"
+              onClick={() =>
+                void navigate({
+                  to: '/',
+                  search: (prev) => ({ ...prev, ...normalizeFilters({}) }),
+                  resetScroll: false,
+                })
+              }
+            >
+              Wyczyść filtry
+            </Button>
+          )}
       </div>
     </>
   )

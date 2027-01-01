@@ -77,11 +77,12 @@ function ViewportSync() {
       void navigate({
         replace: true,
         resetScroll: false,
-        search: {
+        search: (prev) => ({
+          ...prev,
           lat: Number(position.lat.toFixed(5)),
           lng: Number(position.lng.toFixed(5)),
           zoom: Number(map.getZoom().toFixed(3)),
-        },
+        }),
       })
     }
     map.on('moveend', save)
